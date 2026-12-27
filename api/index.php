@@ -3,6 +3,8 @@
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 define('LARAVEL_START', microtime(true));
 
@@ -23,26 +25,14 @@ foreach ($tmpStorageDirs as $dir) {
     }
 }
 
-// Jika DB_HOST belum diisi di Vercel Environment Variables, gunakan SQLite sementara di /tmp
-$dbHost = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? ($_SERVER['DB_HOST'] ?? ''));
+// Gunakan SQLite sementara di /tmp jika DB_HOST belum diisi atau masih menunjuk ke localhost
+$dbHost = trim((string) (getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? ($_SERVER['DB_HOST'] ?? ''))));
 $useTmpSqlite = ($dbHost === '' || $dbHost === '127.0.0.1' || $dbHost === 'localhost');
 $sqliteFile = '/tmp/database.sqlite';
-$needsMigrate = false;
 
 if ($useTmpSqlite) {
-    if (!file_exists($sqliteFile) || filesize($sqliteFile) === 0) {
+    if (!file_exists($sqliteFile)) {
         @touch($sqliteFile);
-        $needsMigrate = true;
-    } else {
-        try {
-            $pdo = new PDO('sqlite:' . $sqliteFile);
-            $userCount = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
-            if ($userCount === 0) {
-                $needsMigrate = true;
-            }
-        } catch (Throwable $e) {
-            $needsMigrate = true;
-        }
     }
     putenv('DB_CONNECTION=sqlite');
     putenv("DB_DATABASE={$sqliteFile}");
@@ -58,10 +48,29 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 // Arahkan storage_path() ke /tmp/storage agar Laravel dapat menulis cache & view
 $app->useStoragePath($tmpStorage);
 
-if ($useTmpSqlite && $needsMigrate) {
-    $console = $app->make(Kernel::class);
-    $console->call('migrate', ['--force' => true]);
-    $console->call('db:seed', ['--force' => true]);
+if ($useTmpSqlite) {
+    try {
+        // Pastikan koneksi aktif langsung memakai SQLite /tmp
+        $console = $app->make(Kernel::class);
+        $console->bootstrap();
+
+        config([
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.database' => $sqliteFile,
+            'session.driver' => 'cookie',
+            'cache.default' => 'array',
+        ]);
+        DB::purge('sqlite');
+
+        if (!Schema::hasTable('users')) {
+            $console->call('migrate', ['--force' => true]);
+        }
+        if (Schema::hasTable('users') && DB::table('users')->count() === 0) {
+            $console->call('db:seed', ['--force' => true]);
+        }
+    } catch (\Throwable $e) {
+        error_log('Vercel SQLite init error: ' . $e->getMessage());
+    }
 }
 
 $app->handleRequest(Request::capture());
