@@ -1350,7 +1350,7 @@
             }
             .mobile-bottom-nav {
                 display: grid;
-                grid-template-columns: repeat(4, 1fr);
+                grid-template-columns: repeat(5, 1fr);
                 position: fixed;
                 bottom: 0;
                 left: 0;
@@ -1361,7 +1361,7 @@
                 border-top: 1px solid #e2e8f0;
                 box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
                 z-index: 900;
-                padding: 4px 6px env(safe-area-inset-bottom, 4px);
+                padding: 4px 4px env(safe-area-inset-bottom, 4px);
             }
             .mobile-bottom-item {
                 display: flex;
@@ -1371,11 +1371,22 @@
                 gap: 3px;
                 text-decoration: none;
                 color: #64748b;
-                font-size: 10.5px;
+                font-size: 10px;
                 font-weight: 600;
                 border-radius: 10px;
                 transition: var(--transition);
                 padding: 4px 2px;
+                background: transparent;
+                border: none;
+                width: 100%;
+                cursor: pointer;
+                font-family: inherit;
+            }
+            .mobile-bottom-item.logout-item {
+                color: #dc2626;
+            }
+            .mobile-bottom-item.logout-item:active {
+                background: #fef2f2;
             }
             .mobile-bottom-item i {
                 font-size: 16px;
@@ -1854,6 +1865,13 @@
             <i class="fa-solid fa-chart-line"></i>
             <span>Laporan</span>
         </a>
+        <form action="{{ route('logout') }}" method="POST" style="margin: 0; display: flex;" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari sistem?')">
+            @csrf
+            <button type="submit" class="mobile-bottom-item logout-item" aria-label="Logout">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Logout</span>
+            </button>
+        </form>
     </nav>
     @stack('scripts')
 </body>
