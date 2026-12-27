@@ -32,13 +32,13 @@ class DashboardController extends Controller
             $currentYear = (int) Carbon::now()->format('Y');
             $selectedYear = (int) $request->get('tahun', $startYear);
 
-            // Ambil tahun dari transaksi riil yang >= 2026
-            $dbYears = Pengajuan::selectRaw('YEAR(tanggal) as year')
-                ->whereNotNull('tanggal')
-                ->distinct()
-                ->pluck('year')
-                ->map(fn($y) => (int) $y)
+            // Ambil tahun dari transaksi riil yang >= 2026 (kompatibel MySQL, PostgreSQL, & SQLite)
+            $dbYears = Pengajuan::whereNotNull('tanggal')
+                ->pluck('tanggal')
+                ->map(fn($d) => (int) Carbon::parse($d)->format('Y'))
                 ->filter(fn($y) => $y >= $startYear)
+                ->unique()
+                ->values()
                 ->toArray();
 
             // Sediakan daftar tahun dimulai dari 2026 hingga 2030
