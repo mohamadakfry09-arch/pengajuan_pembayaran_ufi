@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class KasKecil extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'periode',
+        'dana_imprest',
+        'saldo_awal',
+        'keterangan',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'dana_imprest' => 'decimal:2',
+            'saldo_awal' => 'decimal:2',
+        ];
+    }
+}

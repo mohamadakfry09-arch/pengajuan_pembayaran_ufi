@@ -1,0 +1,34 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('pengajuans', function (Blueprint $table) {
+            // Modifikasi kolom status agar mendukung Ditolak, catatan admin, dan data approval
+            $table->string('status', 30)->default('Menunggu')->change();
+            $table->text('catatan_admin')->nullable()->after('status');
+            $table->timestamp('approved_at')->nullable()->after('catatan_admin');
+            $table->foreignId('approved_by')->nullable()->after('approved_at')->constrained('users')->nullOnDelete();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('pengajuans', function (Blueprint $table) {
+            $table->dropForeign(['approved_by']);
+            $table->dropColumn(['catatan_admin', 'approved_at', 'approved_by']);
+            $table->enum('status', ['Menunggu', 'Diproses', 'Selesai'])->default('Menunggu')->change();
+        });
+    }
+};

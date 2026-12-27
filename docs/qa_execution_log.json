@@ -1,0 +1,145 @@
+[
+    {
+        "no": 1,
+        "fitur": "Login",
+        "skenario": "Login Admin dengan password salah",
+        "input": "username='admin', password='[SENSOR]'",
+        "expected": "Ditolak dan tampil pesan error",
+        "actual": "HTTP 302, guest=true, pesan='Username atau password yang Anda masukkan salah.'",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 2,
+        "fitur": "Login",
+        "skenario": "Login dengan username\/password kosong",
+        "input": "username='', password=''",
+        "expected": "Form tertahan dengan peringatan kolom wajib",
+        "actual": "HTTP 302, errors=[\"Username wajib diisi.\",\"Password wajib diisi.\"]",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 3,
+        "fitur": "Pengajuan Pembayaran",
+        "skenario": "Kirim pengajuan tanpa tanggal dan rincian item PO",
+        "input": "jenis='Offline', tanggal='', items=[]",
+        "expected": "Ditolak dan kolom wajib ditandai",
+        "actual": "HTTP 302, field error=tanggal, items",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 4,
+        "fitur": "Pengajuan Pembayaran",
+        "skenario": "Input nominal 0 atau -50000",
+        "input": "items[0][nominal]=0 dan items[0][nominal]=-50000",
+        "expected": "Nominal 0 dan -50000 ditolak",
+        "actual": "Nominal 0: DITERIMA\/tersimpan (bug validasi min:0); Nominal -50000: ditolak (HTTP 302, error items.0.nominal)",
+        "status": "Tidak Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 5,
+        "fitur": "Pengajuan Pembayaran",
+        "skenario": "Input nominal non-numerik (\"abc\")",
+        "input": "items[0][nominal]='abc'",
+        "expected": "Ditolak atau input dibatasi angka",
+        "actual": "HTTP 302, ditolak pada field=items.0.nominal",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 6,
+        "fitur": "Pengajuan Pembayaran",
+        "skenario": "Input Nomor PO duplikat",
+        "input": "no_po='PO-DUP-999' dikirim 2 kali",
+        "expected": "Peringatan duplikasi atau tercatat sesuai aturan bisnis",
+        "actual": "HTTP 302, sistem tidak memiliki validasi unik sehingga 2 baris PO duplikat tercatat tanpa peringatan",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 7,
+        "fitur": "Pengajuan Pembayaran",
+        "skenario": "Pengajuan Tunai Offline (Pick Up\/Drop, TIKI\/GOSEND)",
+        "input": "jenis='Offline', pick_up_drop='PICK UP', ekspedisi='TIKI', nominal=250000",
+        "expected": "Tersimpan dengan kategori Offline",
+        "actual": "Tersimpan no_pengajuan=0101-2026, jenis=Offline, ekspedisi=TIKI, status=Menunggu",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 8,
+        "fitur": "Pengajuan Pembayaran",
+        "skenario": "Pengajuan Tunai Online",
+        "input": "jenis='Online', no_po='PO-ONL-001', nominal=300000",
+        "expected": "Tersimpan dengan kategori Online dan status Menunggu Verifikasi",
+        "actual": "Tersimpan no_pengajuan=0101-2026, jenis=Online, status_db='Menunggu'",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 9,
+        "fitur": "Pencarian Data",
+        "skenario": "Pencarian kata kunci tidak ada (\"ZZZZ-9999\")",
+        "input": "GET \/pengajuan?search=ZZZZ-9999",
+        "expected": "Pesan data tidak ditemukan tanpa error",
+        "actual": "HTTP 200, tampil pesan 'Tidak Ada Data Pengajuan \/ Tidak ditemukan pengajuan dengan kriteria pencarian tersebut.'=ya",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 10,
+        "fitur": "Filter Status",
+        "skenario": "Filter \"Menunggu Verifikasi\" saat data = 0",
+        "input": "GET \/pengajuan?status=Menunggu (0 baris di ufi_test)",
+        "expected": "Daftar kosong dengan keterangan informatif",
+        "actual": "HTTP 200, tampil daftar kosong informatif=ya",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 11,
+        "fitur": "Kontrol Akses (RBAC)",
+        "skenario": "Staff mengakses URL Data Bank, Kode Jenis Transaksi, dan aksi verifikasi",
+        "input": "Sesi Staff: GET \/master\/bank, GET \/master\/jenis-transaksi, POST \/pengajuan\/{id}\/proses",
+        "expected": "Akses diblokir (HTTP 403)",
+        "actual": "GET \/master\/bank -> HTTP 200; GET \/master\/jenis-transaksi -> HTTP 200; POST \/pengajuan\/14\/proses -> HTTP 302 (status DB berubah menjadi 'Diproses')",
+        "status": "Tidak Valid",
+        "executed_at": "2026-12-12 07:45:16",
+        "db": "ufi_test"
+    },
+    {
+        "no": 12,
+        "fitur": "Verifikasi Admin",
+        "skenario": "Admin memverifikasi pengajuan Menunggu Verifikasi",
+        "input": "Sesi Admin: POST \/pengajuan\/15\/proses",
+        "expected": "Status menjadi Proses Pembayaran (Diproses) dan terlihat di sisi Staff",
+        "actual": "HTTP 302, status DB='Diproses', tampil di daftar Staff=ya",
+        "status": "Valid",
+        "executed_at": "2026-12-12 07:45:17",
+        "db": "ufi_test"
+    },
+    {
+        "no": 13,
+        "fitur": "Transisi Status",
+        "skenario": "Ubah status tidak sesuai urutan (Menunggu -> Selesai, lalu Selesai -> Diproses)",
+        "input": "POST \/approve pada status Menunggu; lalu POST \/proses pada status Selesai",
+        "expected": "Transisi melanggar urutan ditolak",
+        "actual": "Menunggu -> \/approve: status menjadi 'Selesai' (HTTP 302); Selesai -> \/proses: status berbalik menjadi 'Diproses' (HTTP 302)",
+        "status": "Tidak Valid",
+        "executed_at": "2026-12-12 07:45:17",
+        "db": "ufi_test"
+    }
+]
