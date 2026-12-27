@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
@@ -22,6 +23,23 @@ foreach ($tmpStorageDirs as $dir) {
     }
 }
 
+// Jika DB_HOST belum diisi di Vercel Environment Variables, gunakan SQLite sementara di /tmp
+$dbHost = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? ($_SERVER['DB_HOST'] ?? ''));
+$useTmpSqlite = ($dbHost === '' || $dbHost === '127.0.0.1' || $dbHost === 'localhost');
+$sqliteFile = '/tmp/database.sqlite';
+$needsMigrate = false;
+
+if ($useTmpSqlite) {
+    if (!file_exists($sqliteFile) || filesize($sqliteFile) === 0) {
+        @touch($sqliteFile);
+        $needsMigrate = true;
+    }
+    putenv('DB_CONNECTION=sqlite');
+    putenv("DB_DATABASE={$sqliteFile}");
+    $_ENV['DB_CONNECTION'] = $_SERVER['DB_CONNECTION'] = 'sqlite';
+    $_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $sqliteFile;
+}
+
 require __DIR__ . '/../vendor/autoload.php';
 
 /** @var Application $app */
@@ -29,5 +47,11 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 
 // Arahkan storage_path() ke /tmp/storage agar Laravel dapat menulis cache & view
 $app->useStoragePath($tmpStorage);
+
+if ($useTmpSqlite && $needsMigrate) {
+    $console = $app->make(Kernel::class);
+    $console->call('migrate', ['--force' => true]);
+    $console->call('db:seed', ['--force' => true]);
+}
 
 $app->handleRequest(Request::capture());
