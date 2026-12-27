@@ -33,6 +33,16 @@ if ($useTmpSqlite) {
     if (!file_exists($sqliteFile) || filesize($sqliteFile) === 0) {
         @touch($sqliteFile);
         $needsMigrate = true;
+    } else {
+        try {
+            $pdo = new PDO('sqlite:' . $sqliteFile);
+            $userCount = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+            if ($userCount === 0) {
+                $needsMigrate = true;
+            }
+        } catch (Throwable $e) {
+            $needsMigrate = true;
+        }
     }
     putenv('DB_CONNECTION=sqlite');
     putenv("DB_DATABASE={$sqliteFile}");
