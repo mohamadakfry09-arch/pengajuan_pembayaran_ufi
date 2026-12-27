@@ -1182,7 +1182,8 @@
         .mobile-sidebar-close,
         .mobile-sidebar-backdrop,
         .mobile-bottom-nav,
-        .mobile-search-bar {
+        .mobile-search-bar,
+        .mobile-topbar-logout-form {
             display: none;
         }
 
@@ -1197,6 +1198,31 @@
         }
 
         @media (max-width: 900px) {
+            .mobile-topbar-logout-form,
+            body.is-mobile .mobile-topbar-logout-form {
+                display: inline-flex;
+                margin: 0;
+                flex-shrink: 0;
+            }
+            .mobile-topbar-logout-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                height: 36px;
+                padding: 0 10px;
+                border-radius: 10px;
+                border: 1.5px solid #fecaca;
+                background: #fef2f2;
+                color: #dc2626;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .mobile-topbar-logout-btn:active {
+                background: #fee2e2;
+            }
             .mobile-menu-btn {
                 display: inline-flex;
                 align-items: center;
@@ -1430,6 +1456,13 @@
                 padding: 3px;
                 border-radius: 999px;
             }
+            .mobile-topbar-logout-btn span {
+                display: none;
+            }
+            .mobile-topbar-logout-btn {
+                width: 36px;
+                padding: 0;
+            }
             .card-header {
                 flex-direction: column;
                 align-items: stretch;
@@ -1625,6 +1658,15 @@
                         </div>
                         <i class="fa-solid fa-chevron-down" style="font-size: 10px; color: #94a3b8; margin-left: 2px;"></i>
                     </a>
+
+                    <!-- Mobile Quick Logout Button (HP / Tablet <= 900px) -->
+                    <form action="{{ route('logout') }}" method="POST" class="mobile-topbar-logout-form" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari sistem?')">
+                        @csrf
+                        <button type="submit" class="mobile-topbar-logout-btn" title="Keluar dari sistem" aria-label="Logout">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Logout</span>
+                        </button>
+                    </form>
                 </div>
             </header>
 
